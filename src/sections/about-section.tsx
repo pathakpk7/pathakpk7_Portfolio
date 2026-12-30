@@ -1,10 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { motion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   BookOpen,
   CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   GraduationCap,
   MapPin,
   School,
@@ -12,18 +15,14 @@ import {
 } from "lucide-react"
 
 import { Container, SectionWrapper } from "@/components/layout"
-import BounceCards, {
-  type BounceCardCustomItem,
-} from "@/components/ui/bounce-cards"
 import { cn } from "@/lib/utils"
 
 /* =========================================================
-   EDUCATION CARD DATA
+   EDUCATION DATA (CHRONOLOGICAL: 10TH -> GRADUATION)
    ========================================================= */
 
-interface EducationCardData {
+interface EducationItem {
   id: string
-  label: string
   title: string
   field: string
   institution: string
@@ -31,58 +30,14 @@ interface EducationCardData {
   period: string
   score: string
   description: string
-  accent: "blue" | "purple"
+  position: "top" | "bottom"
   isCurrent?: boolean
   icon: React.ComponentType<{ className?: string }>
 }
 
-const educationCards: EducationCardData[] = [
-  {
-    id: "btech",
-    label: "B.Tech CSE",
-    title: "B.Tech",
-    field: "Computer Science Engineering",
-    institution: "United Institute of Technology",
-    location: "Prayagraj",
-    period: "2024 – Present",
-    score: "77.4%",
-    description:
-      "Building expertise in software development, data structures, databases, cybersecurity, AI/ML, and modern full-stack technologies.",
-    accent: "purple",
-    isCurrent: true,
-    icon: GraduationCap,
-  },
-  {
-    id: "diploma",
-    label: "Diploma",
-    title: "Diploma",
-    field: "Mechanical Engineering",
-    institution: "Chandauli Polytechnic",
-    location: "Chandauli",
-    period: "2021 – 2024",
-    score: "76.5%",
-    description:
-      "Developed a strong engineering foundation through production, manufacturing, mechanical systems, and practical technical coursework.",
-    accent: "blue",
-    icon: Settings,
-  },
-  {
-    id: "senior-secondary",
-    label: "12th Grade",
-    title: "12th Grade",
-    field: "Senior Secondary (PCM)",
-    institution: "St. John's School",
-    location: "Chandauli",
-    period: "2019 – 2020",
-    score: "65.4%",
-    description:
-      "Strong foundation in Physics, Chemistry, and Mathematics with focus on analytical thinking.",
-    accent: "blue",
-    icon: BookOpen,
-  },
+const educationData: EducationItem[] = [
   {
     id: "secondary",
-    label: "10th Grade",
     title: "10th Grade",
     field: "Secondary School",
     institution: "St. John's School",
@@ -91,147 +46,220 @@ const educationCards: EducationCardData[] = [
     score: "81.33%",
     description:
       "Academic performance with distinction in Mathematics and Computer Science fundamentals.",
-    accent: "blue",
+    position: "top",
     icon: School,
+  },
+  {
+    id: "senior-secondary",
+    title: "12th Grade",
+    field: "Senior Secondary (PCM)",
+    institution: "St. John's School",
+    location: "Chandauli",
+    period: "2019 – 2020",
+    score: "65.4%",
+    description:
+      "Strong foundation in Physics, Chemistry, and Mathematics with focus on analytical thinking.",
+    position: "bottom",
+    icon: BookOpen,
+  },
+  {
+    id: "diploma",
+    title: "Diploma",
+    field: "Mechanical Engineering",
+    institution: "Chandauli Polytechnic",
+    location: "Chandauli",
+    period: "2021 – 2024",
+    score: "76.5%",
+    description:
+      "Developed a strong engineering foundation through production, manufacturing, mechanical systems, and practical technical coursework.",
+    position: "top",
+    icon: Settings,
+  },
+  {
+    id: "btech",
+    title: "B.Tech",
+    field: "Computer Science Engineering",
+    institution: "United Institute of Technology",
+    location: "Prayagraj",
+    period: "2024 – Present",
+    score: "77.4%",
+    description:
+      "Building expertise in software development, data structures, databases, cybersecurity, AI/ML, and modern full-stack technologies.",
+    position: "bottom",
+    isCurrent: true,
+    icon: GraduationCap,
   },
 ]
 
 /* =========================================================
-   COMPONENT
+   WAVE GEOMETRY CONSTANTS
+   ========================================================= */
+
+const WAVE_WIDTH = 1120
+const WAVE_HEIGHT = 128
+const CARD_WIDTH = 320
+const PEAK_Y = 26
+const TROUGH_Y = 102
+const STATION_X = [185, 435, 685, 935] as const
+
+/* =========================================================
+   EDUCATION WAVE CARD
+   ========================================================= */
+
+function EducationWaveCard({
+  item,
+  isExpanded,
+  onToggle,
+}: {
+  item: EducationItem
+  isExpanded: boolean
+  onToggle: () => void
+}) {
+  const Icon = item.icon
+
+  return (
+    <motion.div
+      layout
+      style={{ width: `${CARD_WIDTH}px` }}
+      className={cn(
+        "group relative overflow-hidden rounded-2xl border backdrop-blur-xl transition-colors duration-300",
+        isExpanded
+          ? "border-cyan-400/50 bg-[#0b1424]/95 shadow-[0_12px_40px_rgba(34,211,238,0.16)]"
+          : "border-white/[0.12] bg-[#070d18]/90 hover:border-cyan-400/35 hover:bg-[#0a1220]/95 shadow-[0_10px_30px_rgba(0,0,0,0.4)]"
+      )}
+    >
+      {/* Top subtle cyan highlight */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent transition-opacity duration-300",
+          isExpanded ? "opacity-100" : "opacity-0 group-hover:opacity-70"
+        )}
+      />
+
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        className="min-h-0 min-w-0 flex w-full items-center gap-3.5 p-4 text-left select-none cursor-pointer focus:outline-none"
+      >
+        {/* Icon */}
+        <div
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors",
+            isExpanded
+              ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.2)]"
+              : "border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300/85 group-hover:border-cyan-400/35"
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+
+        {/* Title & Institution */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-bold tracking-tight text-white sm:text-base truncate">
+              {item.title}
+            </h3>
+            {item.isCurrent && (
+              <span className="shrink-0 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-cyan-300">
+                Current
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-300/85 truncate">
+            {item.field}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground/80 truncate">
+            {item.institution}
+          </p>
+        </div>
+
+        {/* Score + Chevron */}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className="rounded-md border border-cyan-400/25 bg-cyan-400/[0.08] px-2 py-0.5 text-[11px] font-mono font-semibold text-cyan-300">
+            {item.score}
+          </span>
+          <motion.div
+            animate={{ rotate: isExpanded ? 180 : 0 }}
+            transition={{ duration: 0.22 }}
+            className="text-muted-foreground/75"
+          >
+            <ChevronDown className="h-4 w-4" />
+          </motion.div>
+        </div>
+      </button>
+
+      {/* Expandable Details */}
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-white/[0.08] px-4 pb-4 pt-3 space-y-2.5">
+              <p className="text-xs leading-relaxed text-slate-300">
+                {item.description}
+              </p>
+
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground/85 pt-0.5">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-cyan-400/80" />
+                  <span>{item.location}</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5 text-cyan-400/80" />
+                  <span>{item.period}</span>
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  )
+}
+
+/* =========================================================
+   MAIN COMPONENT
    ========================================================= */
 
 const AboutSection = React.forwardRef<
   HTMLElement,
   React.HTMLAttributes<HTMLElement>
 >(function AboutSection({ className, ...props }, ref) {
-  const fanWrapperRef = React.useRef<HTMLDivElement | null>(null)
-  const [fanWidth, setFanWidth] = React.useState(880)
-  const [selectedIndex, setSelectedIndex] = React.useState<number>(-1)
+  // Max one card expanded at a time
+  const [expandedId, setExpandedId] = React.useState<string | null>(null)
+  const scrollRef = React.useRef<HTMLDivElement | null>(null)
 
-  React.useEffect(() => {
-    const el = fanWrapperRef.current
-    if (!el) return
-
-    const updateSize = () => {
-      setFanWidth(el.clientWidth || 880)
-    }
-    updateSize()
-
-    const observer = new ResizeObserver(updateSize)
-    observer.observe(el)
-    return () => observer.disconnect()
+  const handleToggle = React.useCallback((id: string) => {
+    setExpandedId((current) => (current === id ? null : id))
   }, [])
 
-  // Responsive card dimensions for 4 Education cards centered across the section
-  const cardWidth = fanWidth >= 780 ? 240 : fanWidth >= 520 ? 205 : 165
-  const cardHeight = fanWidth >= 780 ? 292 : fanWidth >= 520 ? 264 : 236
-  const spread = Math.max(
-    52,
-    Math.min(155, Math.floor((fanWidth - cardWidth - 48) / 3))
-  )
-  const pushDistance = fanWidth >= 780 ? 150 : fanWidth >= 520 ? 115 : 82
-  const containerHeight = cardHeight + 80
+  const scrollWave = (direction: "left" | "right") => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollBy({
+      left: direction === "left" ? -320 : 320,
+      behavior: "smooth",
+    })
+  }
 
-  const bounceItems: BounceCardCustomItem[] = React.useMemo(
-    () =>
-      educationCards.map((edu) => {
-        const Icon = edu.icon
-        const isPurple = edu.accent === "purple"
-
-        return {
-          id: edu.id,
-          label: `${edu.title} - ${edu.field}`,
-          content: (
-            <div className="relative flex h-full w-full flex-col justify-between p-4 sm:p-5 select-none bg-linear-to-br from-[#0e1526] via-[#0a0f1a] to-[#070b14]">
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-[45px]",
-                  isPurple ? "bg-cyber-purple/20" : "bg-cyber-blue/15"
-                )}
-              />
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute inset-x-6 top-0 h-px bg-linear-to-r from-transparent to-transparent",
-                  isPurple ? "via-cyber-purple/60" : "via-cyber-blue/50"
-                )}
-              />
-
-              {/* Header */}
-              <div className="relative flex items-start justify-between gap-2">
-                <div
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
-                    isPurple
-                      ? "border-cyber-purple/35 bg-cyber-purple/15 text-cyber-purple"
-                      : "border-cyber-blue/30 bg-cyber-blue/10 text-cyber-blue"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </div>
-
-                <span
-                  className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                    isPurple
-                      ? "border-cyber-purple/35 bg-cyber-purple/15 text-cyber-purple"
-                      : "border-cyber-blue/30 bg-cyber-blue/10 text-cyber-blue"
-                  )}
-                >
-                  {edu.score}
-                </span>
-              </div>
-
-              {/* Body */}
-              <div className="relative my-auto space-y-1.5 pt-2">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "text-[9px] font-semibold uppercase tracking-[0.18em]",
-                      isPurple ? "text-cyber-purple" : "text-cyber-blue"
-                    )}
-                  >
-                    Education
-                  </span>
-                  {edu.isCurrent && (
-                    <span className="rounded-full border border-cyber-purple/35 bg-cyber-purple/15 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wider text-cyber-purple">
-                      Current
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="text-lg font-bold leading-tight text-foreground sm:text-xl">
-                  {edu.title}
-                </h3>
-                <p className="text-xs font-medium leading-snug text-foreground/85 line-clamp-2">
-                  {edu.field}
-                </p>
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
-                  {edu.institution}
-                </p>
-                <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground/80 line-clamp-3">
-                  {edu.description}
-                </p>
-              </div>
-
-              {/* Footer */}
-              <div className="relative flex items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5 text-[10px] text-muted-foreground">
-                <span className="flex items-center gap-1 truncate">
-                  <MapPin className="h-3 w-3 shrink-0 text-cyber-blue/75" />
-                  <span className="truncate">{edu.location}</span>
-                </span>
-                <span className="flex items-center gap-1 shrink-0">
-                  <CalendarDays className="h-3 w-3 text-cyber-purple/75" />
-                  <span>{edu.period}</span>
-                </span>
-              </div>
-            </div>
-          ),
-        }
-      }),
-    []
-  )
+  // Smooth sine-wave cubic Bezier curve passing through all 4 peaks/troughs
+  const wavePath = React.useMemo(() => {
+    const [x0, x1, x2, x3] = STATION_X
+    return [
+      `M 10 88`,
+      `C 85 88, 110 ${PEAK_Y}, ${x0} ${PEAK_Y}`,
+      `C ${x0 + 125} ${PEAK_Y}, ${x1 - 125} ${TROUGH_Y}, ${x1} ${TROUGH_Y}`,
+      `C ${x1 + 125} ${TROUGH_Y}, ${x2 - 125} ${PEAK_Y}, ${x2} ${PEAK_Y}`,
+      `C ${x2 + 125} ${PEAK_Y}, ${x3 - 125} ${TROUGH_Y}, ${x3} ${TROUGH_Y}`,
+      `C ${x3 + 85} ${TROUGH_Y}, 1055 44, 1110 44`,
+    ].join(" ")
+  }, [])
 
   return (
     <SectionWrapper
@@ -240,38 +268,13 @@ const AboutSection = React.forwardRef<
       className={cn("relative overflow-hidden py-14 sm:py-18 lg:py-20", className)}
       {...props}
     >
-      {/* ===================================================
-          BACKGROUND GLOWS
-      =================================================== */}
+      {/* Background ambient glows */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <motion.div
-          animate={{
-            x: [-20, 25, -20],
-            y: [-10, 20, -10],
-          }}
-          transition={{
-            duration: 12,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute left-[12%] top-[10%] h-[340px] w-[340px] rounded-full bg-cyber-blue/6 blur-[120px]"
-        />
-
-        <motion.div
-          animate={{
-            x: [20, -25, 20],
-            y: [15, -20, 15],
-          }}
-          transition={{
-            duration: 14,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute right-[10%] bottom-[12%] h-[360px] w-[360px] rounded-full bg-cyber-purple/7 blur-[130px]"
-        />
+        <div className="absolute left-[14%] top-[20%] h-72 w-72 rounded-full bg-cyan-400/[0.05] blur-[120px]" />
+        <div className="absolute right-[12%] bottom-[16%] h-72 w-72 rounded-full bg-indigo-500/[0.06] blur-[130px]" />
       </div>
 
-      <Container size="cinematic" className="relative z-10 max-w-5xl">
+      <Container size="cinematic" className="relative z-10 max-w-6xl">
         {/* =================================================
             SECTION HEADER
         ================================================= */}
@@ -280,7 +283,7 @@ const AboutSection = React.forwardRef<
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-10 flex flex-col items-center text-center sm:mb-12"
+          className="mb-8 flex flex-col items-center text-center sm:mb-10"
         >
           <motion.div
             whileHover={{ scale: 1.08, rotate: -3 }}
@@ -308,7 +311,7 @@ const AboutSection = React.forwardRef<
             transition={{ duration: 0.6, delay: 0.15 }}
             className="mt-1.5 text-xs tracking-wide text-muted-foreground sm:text-sm"
           >
-            My academic journey &amp; qualifications.
+            Click any milestone from 10th to graduation to expand details.
           </motion.p>
 
           <motion.div
@@ -320,67 +323,220 @@ const AboutSection = React.forwardRef<
           />
         </motion.div>
 
+        {/* Mobile / tablet horizontal scroll buttons */}
+        <div className="mb-3 flex items-center justify-end gap-2 xl:hidden">
+          <button
+            type="button"
+            onClick={() => scrollWave("left")}
+            aria-label="Scroll education timeline left"
+            className="min-h-0 min-w-0 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-background/80 text-muted-foreground transition hover:border-cyan-400/50 hover:text-cyan-300"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollWave("right")}
+            aria-label="Scroll education timeline right"
+            className="min-h-0 min-w-0 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-background/80 text-muted-foreground transition hover:border-cyan-400/50 hover:text-cyan-300"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
         {/* =================================================
-            EDUCATION BOUNCECARDS FAN
+            HORIZONTAL GLOWING WAVE TIMELINE
         ================================================= */}
         <div
-          ref={fanWrapperRef}
-          className="flex flex-col items-center justify-center"
+          ref={scrollRef}
+          className="scrollbar-hide overflow-x-auto pb-2"
+          style={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            WebkitOverflowScrolling: "touch",
+          }}
         >
-          {/* Quick-select pills */}
-          <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-            {educationCards.map((edu, idx) => {
-              const isSelected = selectedIndex === idx
-              return (
-                <button
-                  key={edu.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedIndex((prev) => (prev === idx ? -1 : idx))
-                  }
-                  className={cn(
-                    "min-h-0 min-w-0 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition-all cursor-pointer",
-                    isSelected
-                      ? "border-cyber-purple/45 bg-cyber-purple/15 text-cyber-purple shadow-[0_0_12px_rgba(168,85,247,0.2)]"
-                      : "border-white/[0.08] bg-white/[0.025] text-muted-foreground hover:border-white/20 hover:text-foreground"
-                  )}
-                >
-                  {edu.label}
-                </button>
-              )
-            })}
+          <div
+            className="relative mx-auto select-none"
+            style={{ width: `${WAVE_WIDTH}px` }}
+          >
+            {/* TOP CARDS ZONE (10TH & DIPLOMA) */}
+            <div className="relative h-[230px] w-full">
+              {educationData.map((item, index) => {
+                if (item.position !== "top") return null
+                const x = STATION_X[index]
+                const isExpanded = expandedId === item.id
+
+                return (
+                  <div
+                    key={item.id}
+                    style={{ left: `${x}px` }}
+                    className={cn(
+                      "absolute bottom-0 -translate-x-1/2",
+                      isExpanded ? "z-20" : "z-10"
+                    )}
+                  >
+                    <EducationWaveCard
+                      item={item}
+                      isExpanded={isExpanded}
+                      onToggle={() => handleToggle(item.id)}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* MIDDLE SMOOTH GLOWING WAVE + DOTS */}
+            <div
+              className="relative w-full"
+              style={{ height: `${WAVE_HEIGHT}px` }}
+            >
+              <svg
+                viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
+                className="h-full w-full overflow-visible"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient
+                    id="educationWaveLine"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="0%"
+                  >
+                    <stop offset="0%" stopColor="rgba(34,211,238,0)" />
+                    <stop offset="10%" stopColor="#22d3ee" />
+                    <stop offset="50%" stopColor="#67e8f9" />
+                    <stop offset="90%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="rgba(56,189,248,0)" />
+                  </linearGradient>
+
+                  <filter
+                    id="educationWaveGlow"
+                    x="-10%"
+                    y="-40%"
+                    width="120%"
+                    height="180%"
+                  >
+                    <feGaussianBlur stdDeviation="5" result="blur" />
+                  </filter>
+                </defs>
+
+                {/* Vertical dashed connector stems */}
+                {educationData.map((item, index) => {
+                  const x = STATION_X[index]
+                  const isTop = item.position === "top"
+                  const yNode = isTop ? PEAK_Y : TROUGH_Y
+                  const yEdge = isTop ? 0 : WAVE_HEIGHT
+                  const isExpanded = expandedId === item.id
+
+                  return (
+                    <line
+                      key={`stem-${item.id}`}
+                      x1={x}
+                      y1={yNode}
+                      x2={x}
+                      y2={yEdge}
+                      stroke={
+                        isExpanded
+                          ? "#67e8f9"
+                          : "rgba(103, 232, 249, 0.45)"
+                      }
+                      strokeWidth={isExpanded ? 2 : 1.5}
+                      strokeDasharray="4 4"
+                    />
+                  )
+                })}
+
+                {/* Outer blurred cyan wave glow */}
+                <path
+                  d={wavePath}
+                  fill="none"
+                  stroke="url(#educationWaveLine)"
+                  strokeWidth={8}
+                  strokeLinecap="round"
+                  opacity={0.55}
+                  filter="url(#educationWaveGlow)"
+                />
+
+                {/* Crisp glowing wave line */}
+                <path
+                  d={wavePath}
+                  fill="none"
+                  stroke="url(#educationWaveLine)"
+                  strokeWidth={2.25}
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              {/* Glowing node dots on wave peaks/troughs */}
+              {educationData.map((item, index) => {
+                const x = STATION_X[index]
+                const y = item.position === "top" ? PEAK_Y : TROUGH_Y
+                const isExpanded = expandedId === item.id
+
+                return (
+                  <button
+                    key={`dot-${item.id}`}
+                    type="button"
+                    onClick={() => handleToggle(item.id)}
+                    aria-label={`Toggle ${item.title}`}
+                    style={{ left: `${x}px`, top: `${y}px` }}
+                    className={cn(
+                      "min-h-0 min-w-0 absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 cursor-pointer",
+                      isExpanded ? "scale-125 z-20" : "hover:scale-110 z-10"
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute inset-0 rounded-full transition-opacity",
+                        isExpanded
+                          ? "bg-cyan-300/35 animate-ping"
+                          : "bg-cyan-300/20"
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "relative h-3.5 w-3.5 rounded-full bg-cyan-50 shadow-[0_0_16px_rgba(103,232,249,0.95)]",
+                        isExpanded && "ring-2 ring-cyan-300"
+                      )}
+                    />
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* BOTTOM CARDS ZONE (12TH & B.TECH) */}
+            <div className="relative h-[230px] w-full">
+              {educationData.map((item, index) => {
+                if (item.position !== "bottom") return null
+                const x = STATION_X[index]
+                const isExpanded = expandedId === item.id
+
+                return (
+                  <div
+                    key={item.id}
+                    style={{ left: `${x}px` }}
+                    className={cn(
+                      "absolute top-0 -translate-x-1/2",
+                      isExpanded ? "z-20" : "z-10"
+                    )}
+                  >
+                    <EducationWaveCard
+                      item={item}
+                      isExpanded={isExpanded}
+                      onToggle={() => handleToggle(item.id)}
+                    />
+                  </div>
+                )
+              })}
+            </div>
           </div>
-
-          <BounceCards
-            items={bounceItems}
-            containerWidth={fanWidth}
-            containerHeight={containerHeight}
-            cardWidth={cardWidth}
-            cardHeight={cardHeight}
-            spread={spread}
-            rotation={8}
-            arc={18}
-            pushDistance={pushDistance}
-            hoverScale={1.08}
-            bounciness={0.6}
-            animationDelay={0.2}
-            animationStagger={0.07}
-            borderWidth={1}
-            borderColor="rgba(255, 255, 255, 0.14)"
-            cardBackground="#0a0f1a"
-            radius={24}
-            shadow
-            enableHover
-            activeIndex={selectedIndex}
-            onCardClick={(idx) =>
-              setSelectedIndex((prev) => (prev === idx ? -1 : idx))
-            }
-          />
-
-          <p className="mt-1 text-center text-[10px] tracking-wide text-muted-foreground/55">
-            Hover or tap any card to spread and inspect details
-          </p>
         </div>
+
+        <p className="mt-2 text-center text-[10px] tracking-wide text-muted-foreground/55 xl:hidden">
+          Swipe or use arrows to browse timeline · click any card to expand
+        </p>
       </Container>
     </SectionWrapper>
   )
