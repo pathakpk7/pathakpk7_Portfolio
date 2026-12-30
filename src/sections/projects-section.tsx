@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,7 +16,10 @@ import {
   Container,
   SectionWrapper,
 } from "@/components/layout"
-import { ProjectFolderCard } from "@/components/projects/project-folder-card"
+import {
+  ProjectFolderCard,
+  ProjectExpandedModal,
+} from "@/components/projects/project-folder-card"
 import {
   projects,
   type Project,
@@ -241,16 +244,8 @@ function ProjectRow({
     (projectId: string) => {
       setActiveProjectId(projectId)
       onToggleProject(projectId)
-
-      window.setTimeout(() => {
-        centerProject(projectId)
-      }, 80)
-
-      window.setTimeout(() => {
-        centerProject(projectId)
-      }, 480)
     },
-    [centerProject, onToggleProject]
+    [onToggleProject]
   )
 
   /* Previous / Next buttons with infinite horizontal scroll wrapping */
@@ -418,21 +413,7 @@ function ProjectRow({
                     }}
                     className={cn(
                       "shrink-0 snap-start transition-all",
-                      isExpanded
-                        ? [
-                            "w-[94vw]",
-                            "sm:w-[92vw]",
-                            "lg:w-[980px]",
-                            "lg:max-w-[980px]",
-                            "relative z-50",
-                          ]
-                        : [
-                            "w-[88vw]",
-                            "sm:w-[440px]",
-                            "lg:w-[440px]",
-                            "lg:max-w-[440px]",
-                            "relative z-10",
-                          ]
+                      "w-[88vw] sm:w-[440px] lg:w-[440px] lg:max-w-[440px] relative z-10"
                     )}
                   >
                     <ProjectFolderCard
@@ -465,7 +446,7 @@ function ProjectRow({
               type="button"
               aria-label={`View ${project.name}`}
               onClick={() => scrollToProject(project.id)}
-              className="relative flex h-5 items-center justify-center"
+              className="min-h-0 min-w-0 relative flex h-5 items-center justify-center px-1"
             >
               <motion.span
                 animate={{
@@ -516,12 +497,20 @@ const ProjectsSection = React.forwardRef<
     []
   )
 
-  /* Close expanded project on Escape */
+  const expandedProject = React.useMemo(
+    () => projects.find((project) => project.id === expandedProjectId) ?? null,
+    [expandedProjectId]
+  )
+
+  /* Close expanded project on Escape (unless full-resolution lightbox is open) */
   React.useEffect(() => {
     if (expandedProjectId === null) return
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (document.querySelector("[data-lightbox='true']")) {
+          return
+        }
         setExpandedProjectId(null)
       }
     }
@@ -529,35 +518,6 @@ const ProjectsSection = React.forwardRef<
     window.addEventListener("keydown", handleKeyDown)
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
-    }
-  }, [expandedProjectId])
-
-  /* Close expanded project when clicking anywhere outside */
-  React.useEffect(() => {
-    if (expandedProjectId === null) return
-
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      const target = event.target as HTMLElement | null
-      if (!target) return
-
-      // Do not close if clicking inside the expanded project card or an image lightbox
-      if (
-        target.closest("[data-project-expanded='true']") ||
-        target.closest("[data-lightbox='true']")
-      ) {
-        return
-      }
-
-      setExpandedProjectId(null)
-    }
-
-    const timer = setTimeout(() => {
-      document.addEventListener("pointerdown", handleClickOutside)
-    }, 60)
-
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener("pointerdown", handleClickOutside)
     }
   }, [expandedProjectId])
 
@@ -596,24 +556,6 @@ const ProjectsSection = React.forwardRef<
       )}
       {...props}
     >
-      {/* ===================================================
-          CLICK-OUTSIDE BACKDROP OVERLAY
-      =================================================== */}
-      <AnimatePresence>
-        {expandedProjectId !== null && (
-          <motion.div
-            key="projects-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setExpandedProjectId(null)}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] cursor-pointer"
-            aria-label="Click anywhere outside to minimize open project"
-            title="Click outside to minimize"
-          />
-        )}
-      </AnimatePresence>
       {/* ===================================================
           BACKGROUND GLOWS
       =================================================== */}
@@ -811,6 +753,14 @@ const ProjectsSection = React.forwardRef<
           Click any project folder to explore details · drag or use arrows to browse rows
         </motion.p>
       </Container>
+
+      {/* ===================================================
+          EXPANDED PROJECT PORTAL MODAL
+      =================================================== */}
+      <ProjectExpandedModal
+        project={expandedProject}
+        onClose={() => setExpandedProjectId(null)}
+      />
     </SectionWrapper>
   )
 })

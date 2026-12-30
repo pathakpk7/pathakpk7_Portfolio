@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   ArrowRight,
@@ -29,6 +30,11 @@ interface ProjectFolderCardProps {
   isExpanded: boolean
   onToggle: () => void
   layoutIdPrefix?: string
+}
+
+interface ProjectExpandedModalProps {
+  project: Project | null
+  onClose: () => void
 }
 
 /* =========================================================
@@ -296,6 +302,14 @@ function StackedPreview({
    EXPANDED SCREENSHOT (UNCROPPED FIT & LIGHTBOX)
 ========================================================= */
 
+function useIsClient(): boolean {
+  return React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
+}
+
 function ExpandedScreenshot({
   src,
   projectName,
@@ -306,6 +320,19 @@ function ExpandedScreenshot({
   index: number
 }) {
   const [isLightboxOpen, setIsLightboxOpen] = React.useState(false)
+  const isMounted = useIsClient()
+
+  React.useEffect(() => {
+    if (!isLightboxOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation()
+        setIsLightboxOpen(false)
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown, true)
+    return () => window.removeEventListener("keydown", handleKeyDown, true)
+  }, [isLightboxOpen])
 
   if (!src) {
     return <FallbackPreview index={index} />
@@ -339,45 +366,51 @@ function ExpandedScreenshot({
             setIsLightboxOpen(true)
           }}
           title="View Full Resolution Image"
-          className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-medium text-white/85 backdrop-blur-md transition hover:border-cyan-400/40 hover:bg-black/80 hover:text-white"
+          className="min-h-0 min-w-0 absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md transition hover:border-cyan-400/40 hover:bg-black/85 hover:text-white"
         >
           <Maximize2 className="h-3.5 w-3.5" />
           <span>Full Image</span>
         </button>
       </div>
 
-      {/* Lightbox Modal */}
-      {isLightboxOpen && (
-        <div
-          data-lightbox="true"
-          className="fixed inset-0 z-[999] flex items-center justify-center bg-black/92 p-4 backdrop-blur-xl"
-          onClick={(event) => {
-            event.stopPropagation()
-            setIsLightboxOpen(false)
-          }}
-        >
-          <div className="relative flex max-h-[92vh] max-w-[94vw] flex-col items-center justify-center">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation()
-                setIsLightboxOpen(false)
-              }}
-              className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
-              aria-label="Close image lightbox"
+      {/* Lightbox Modal via Portal */}
+      {isMounted &&
+        isLightboxOpen &&
+        createPortal(
+          <div
+            data-lightbox="true"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/92 p-4 backdrop-blur-xl"
+            onClick={(event) => {
+              event.stopPropagation()
+              setIsLightboxOpen(false)
+            }}
+          >
+            <div
+              className="relative flex max-h-[92vh] max-w-[94vw] flex-col items-center justify-center"
+              onClick={(event) => event.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setIsLightboxOpen(false)
+                }}
+                className="min-h-0 min-w-0 absolute -top-12 right-0 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
+                aria-label="Close image lightbox"
+              >
+                <X className="h-5 w-5" />
+              </button>
 
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={src}
-              alt={`${projectName} screenshot full resolution`}
-              className="max-h-[86vh] max-w-[92vw] rounded-2xl border border-white/15 object-contain shadow-2xl"
-            />
-          </div>
-        </div>
-      )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={`${projectName} screenshot full resolution`}
+                className="max-h-[86vh] max-w-[92vw] rounded-2xl border border-white/15 object-contain shadow-2xl"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   )
 }
@@ -506,7 +539,7 @@ function ExpandedGallery({
                 }}
                 aria-label={`Go to screenshot ${imageIndex + 1}`}
                 className={cn(
-                  "h-1.5 rounded-full transition-all duration-300",
+                  "min-h-0 min-w-0 h-1.5 rounded-full transition-all duration-300",
                   activeImage === imageIndex
                     ? "w-6 bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.7)]"
                     : "w-1.5 bg-white/25 hover:bg-white/50"
@@ -530,11 +563,7 @@ export function ProjectFolderCard({
   isActive,
   isExpanded,
   onToggle,
-  layoutIdPrefix,
 }: ProjectFolderCardProps) {
-  const [isDescriptionExpanded, setIsDescriptionExpanded] =
-    React.useState(false)
-
   const status =
     STATUS_CONFIG[
       project.status as ProjectStatus
@@ -543,18 +572,8 @@ export function ProjectFolderCard({
   const visibleTech =
     project.techStack.slice(0, 4)
 
-  const features =
-    project.features ?? []
-
-  const stopPropagation = (
-    event: React.MouseEvent<HTMLElement>
-  ) => {
-    event.stopPropagation()
-  }
-
   return (
     <motion.article
-      layout
       data-project-card
       initial={{
         opacity: 0,
@@ -569,12 +588,6 @@ export function ProjectFolderCard({
         amount: 0.1,
       }}
       transition={{
-        layout: {
-          type: "spring",
-          stiffness: 220,
-          damping: 28,
-        },
-
         opacity: {
           duration: 0.45,
           delay: Math.min(
@@ -585,47 +598,28 @@ export function ProjectFolderCard({
       }}
       className="relative w-full"
     >
-      <AnimatePresence
-        initial={false}
-        mode="wait"
-      >
-        {!isExpanded ? (
-          /* =================================================
-             COLLAPSED FOLDER
-          ================================================= */
+      {/* =================================================
+         COLLAPSED FOLDER
+      ================================================= */}
 
-          <motion.button
-            key="collapsed"
-            layoutId={layoutIdPrefix ? `${layoutIdPrefix}-project-${project.id}` : `project-${project.id}`}
-            type="button"
-            onClick={onToggle}
-            aria-expanded="false"
-            aria-label={`Open ${project.name}`}
-            initial={{
-              opacity: 0,
-              scale: 0.98,
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.98,
-            }}
-            whileHover={{
-              y: -7,
-            }}
-            whileTap={{
-              scale: 0.99,
-            }}
-            transition={{
-              type: "spring",
-              stiffness: 250,
-              damping: 24,
-            }}
-            className="group relative block h-[445px] min-h-[445px] w-full cursor-pointer text-left focus:outline-none"
-          >
+      <motion.button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`Open ${project.name}`}
+        whileHover={{
+          y: -7,
+        }}
+        whileTap={{
+          scale: 0.99,
+        }}
+        transition={{
+          type: "spring",
+          stiffness: 250,
+          damping: 24,
+        }}
+        className="group relative block h-[445px] min-h-[445px] w-full cursor-pointer text-left focus:outline-none"
+      >
             {/* glow */}
 
             <motion.div
@@ -748,41 +742,71 @@ export function ProjectFolderCard({
             <motion.div
               aria-hidden="true"
               animate={{
-                opacity: isActive
+                opacity: isActive || isExpanded
                   ? 1
                   : 0.25,
               }}
               className="pointer-events-none absolute bottom-0 left-[15%] right-[15%] h-px bg-linear-to-r from-transparent via-violet-400 to-transparent shadow-[0_0_18px_rgba(139,92,246,.8)]"
             />
-          </motion.button>
-        ) : (
-          /* =================================================
-             EXPANDED STATE
-          ================================================= */
+      </motion.button>
+    </motion.article>
+  )
+}
 
-          <motion.div
-            key="expanded"
-            data-project-expanded="true"
-            onClick={(event) => event.stopPropagation()}
-            layoutId={layoutIdPrefix ? `${layoutIdPrefix}-project-${project.id}` : `project-${project.id}`}
-            initial={{
-              opacity: 0,
-              y: 12,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            exit={{
-              opacity: 0,
-              y: 10,
-            }}
-            transition={{
-              duration: 0.35,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="relative overflow-hidden rounded-[28px] border border-white/25 bg-[#0b111a]/98 shadow-[0_30px_100px_rgba(0,0,0,.6)] backdrop-blur-2xl"
-          >
+/* =========================================================
+   EXPANDED MODAL CONTENT
+========================================================= */
+
+function ExpandedProjectPanel({
+  project,
+  onClose,
+}: {
+  project: Project
+  onClose: () => void
+}) {
+  const [isDescriptionExpanded, setIsDescriptionExpanded] =
+    React.useState(false)
+
+  const status =
+    STATUS_CONFIG[
+      project.status as ProjectStatus
+    ] ?? FALLBACK_STATUS
+
+  const features =
+    project.features ?? []
+
+  const stopPropagation = (
+    event: React.MouseEvent<HTMLElement>
+  ) => {
+    event.stopPropagation()
+  }
+
+  return (
+    <motion.div
+      key={project.id}
+      data-project-expanded="true"
+      onClick={(event) => event.stopPropagation()}
+      initial={{
+        opacity: 0,
+        scale: 0.96,
+        y: 16,
+      }}
+      animate={{
+        opacity: 1,
+        scale: 1,
+        y: 0,
+      }}
+      exit={{
+        opacity: 0,
+        scale: 0.97,
+        y: 12,
+      }}
+      transition={{
+        duration: 0.26,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="relative w-full max-w-[980px] my-auto overflow-hidden rounded-[28px] border border-white/25 bg-[#0b111a]/98 shadow-[0_30px_100px_rgba(0,0,0,.75)] backdrop-blur-2xl"
+    >
             {/* ambient glow */}
 
             <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full bg-cyan-400/[0.05] blur-[100px]" />
@@ -795,6 +819,30 @@ export function ProjectFolderCard({
 
             <div className="relative flex items-start justify-between gap-5 px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
               <div>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-300/80">
+                    {project.category}
+                  </span>
+                  <span className="text-white/25">•</span>
+                  <div
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5",
+                      status.border,
+                      status.background
+                    )}
+                  >
+                    <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
+                    <span
+                      className={cn(
+                        "text-[10px] font-semibold uppercase tracking-[0.12em]",
+                        status.text
+                      )}
+                    >
+                      {project.status}
+                    </span>
+                  </div>
+                </div>
+
                 <h3 className="text-2xl font-bold tracking-[-0.035em] text-white sm:text-3xl">
                   {project.name}
                 </h3>
@@ -806,7 +854,7 @@ export function ProjectFolderCard({
 
               <motion.button
                 type="button"
-                onClick={onToggle}
+                onClick={onClose}
                 aria-label={`Close ${project.name}`}
                 whileHover={{
                   rotate: 90,
@@ -815,7 +863,7 @@ export function ProjectFolderCard({
                 whileTap={{
                   scale: 0.92,
                 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.035] text-white/75 transition hover:border-violet-400/30 hover:text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 transition hover:border-violet-400/40 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </motion.button>
@@ -828,7 +876,7 @@ export function ProjectFolderCard({
             <div className="relative px-6 sm:px-8">
               <ExpandedGallery
                 project={project}
-                index={index}
+                index={0}
               />
             </div>
 
@@ -1066,9 +1114,62 @@ project.roadmap.length > 0 && (
             {/* bottom glow */}
 
             <div className="pointer-events-none absolute bottom-0 left-[10%] right-[10%] h-px bg-linear-to-r from-transparent via-violet-400/70 to-transparent shadow-[0_0_20px_rgba(139,92,246,.7)]" />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.article>
+    </motion.div>
+  )
+}
+
+/* =========================================================
+   EXPANDED PROJECT PORTAL MODAL
+========================================================= */
+
+export function ProjectExpandedModal({
+  project,
+  onClose,
+}: ProjectExpandedModalProps) {
+  const isMounted = useIsClient()
+
+  React.useEffect(() => {
+    if (!project) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [project])
+
+  if (!isMounted) return null
+
+  return createPortal(
+    <AnimatePresence>
+      {project && (
+        <div
+          key="project-modal-root"
+          className="fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
+          data-lenis-prevent="true"
+        >
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/75 backdrop-blur-md cursor-pointer"
+            aria-hidden="true"
+          />
+
+          {/* Centered scroll wrapper */}
+          <div
+            onClick={onClose}
+            className="relative z-10 flex min-h-full items-start justify-center px-3 py-6 sm:items-center sm:px-6 sm:py-10"
+          >
+            <ExpandedProjectPanel project={project} onClose={onClose} />
+          </div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
   )
 }
