@@ -50,7 +50,7 @@ export const SITE_CONFIG = {
    ========================================================= */
 
 export const NAVIGATION = {
-  about: "About",
+  about: "Education",
   skills: "Skills",
   projects: "Projects",
   blogs: "My Blogs",

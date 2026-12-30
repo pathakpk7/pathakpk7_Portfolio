@@ -613,10 +613,7 @@ const SkillCategoryModule = React.memo(
         className={cn(
           "relative",
           "flex flex-col",
-          "rounded-2xl border border-white/[0.07]",
-          "bg-white/[0.015] backdrop-blur-md",
-          "px-4 py-4 sm:px-5 sm:py-5",
-          "transition-colors duration-300 hover:border-cyber-purple/25"
+          "px-2 py-3 sm:px-3 sm:py-4"
         )}
       >
         {/* Category heading */}

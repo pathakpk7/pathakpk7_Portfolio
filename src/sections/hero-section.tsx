@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowDown, Download, UserRound, X } from "lucide-react"
 
@@ -18,6 +17,11 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Container, SectionWrapper } from "@/components/layout"
+import Lanyard from "@/components/ui/lanyard"
+import {
+  generateLanyardBackDataUrl,
+  generateLanyardFrontDataUrl,
+} from "@/lib/lanyard-cards"
 
 import { aboutData } from "@/data/about"
 /* =========================================================
@@ -177,317 +181,90 @@ function SocialIcon({
 }
 
 /* =========================================================
-   PROFILE VISUAL
+   INTERACTIVE 3D LANYARD (FRONT: PHOTO, BACK: ABOUT ME)
    ========================================================= */
 
-function ProfileVisual() {
+function HeroLanyard() {
+  const [frontImage, setFrontImage] = React.useState<string>("/profile.png")
+  const [backImage, setBackImage] = React.useState<string | undefined>(
+    undefined
+  )
+
+  React.useEffect(() => {
+    let active = true
+
+    Promise.all([
+      generateLanyardFrontDataUrl(
+        "/profile.png",
+        aboutData.name,
+        aboutData.role
+      ),
+      Promise.resolve(generateLanyardBackDataUrl(aboutData)),
+    ]).then(([frontUrl, backUrl]) => {
+      if (!active) return
+      if (frontUrl) setFrontImage(frontUrl)
+      if (backUrl) setBackImage(backUrl)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <motion.div
       initial={{
         opacity: 0,
-        x: 55,
-        scale: 0.93,
+        y: -20,
       }}
       animate={{
         opacity: 1,
-        x: 0,
-        scale: 1,
+        y: 0,
       }}
       transition={{
-        duration: 1.1,
-        delay: 0.18,
+        duration: 0.9,
+        delay: 0.15,
         ease: [0.25, 0.1, 0.25, 1],
       }}
-      className={cn(
-        "relative",
-        "flex",
-        "h-full w-full",
-        "items-center",
-        "justify-end"
-      )}
+      className="relative flex h-full w-full flex-col items-center justify-center"
     >
-      {/* =====================================================
-          LARGE AMBIENT CYAN GLOW
-          ===================================================== */}
-
-      <motion.div
+      {/* Ambient glows behind the 3D lanyard */}
+      <div
         aria-hidden="true"
-        animate={{
-          scale: [1, 1.12, 1],
-          opacity: [0.15, 0.3, 0.15],
-        }}
-        transition={{
-          duration: 6,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className={cn(
-          "pointer-events-none",
-          "absolute",
-          "right-[0%]",
-          "top-1/2",
-          "h-[72%]",
-          "w-[88%]",
-          "-translate-y-1/2",
-          "rounded-full",
-          "bg-cyan-400/[0.10]",
-          "blur-[90px]",
-          "lg:blur-[120px]"
-        )}
+        className="pointer-events-none absolute right-[8%] top-1/2 h-[65%] w-[75%] -translate-y-1/2 rounded-full bg-cyan-400/[0.08] blur-[100px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[14%] left-[12%] h-[42%] w-[52%] rounded-full bg-violet-500/[0.09] blur-[95px]"
       />
 
-      {/* =====================================================
-          PURPLE GLOW
-          ===================================================== */}
-
-      <motion.div
-        aria-hidden="true"
-        animate={{
-          x: [0, -18, 0],
-          y: [0, 15, 0],
-          scale: [1, 1.08, 1],
-        }}
-        transition={{
-          duration: 8,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className={cn(
-          "pointer-events-none",
-          "absolute",
-          "bottom-[12%]",
-          "right-[5%]",
-          "h-[42%]",
-          "w-[50%]",
-          "rounded-full",
-          "bg-violet-500/[0.10]",
-          "blur-[90px]"
-        )}
-      />
-
-      {/* =====================================================
-          OUTER ORBIT
-          ===================================================== */}
-
-      <motion.div
-        aria-hidden="true"
-        animate={{
-          rotate: 360,
-        }}
-        transition={{
-          duration: 34,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className={cn(
-          "pointer-events-none",
-          "absolute",
-          "right-[-2%]",
-          "top-1/2",
-          "aspect-square",
-          "w-[105%]",
-          "max-w-[610px]",
-          "-translate-y-1/2",
-          "rounded-full",
-          "border",
-          "border-cyan-400/[0.10]"
-        )}
-      >
-        <span
-          className={cn(
-            "absolute",
-            "left-1/2",
-            "top-[-4px]",
-            "h-2 w-2",
-            "-translate-x-1/2",
-            "rounded-full",
-            "bg-cyan-300",
-            "shadow-[0_0_16px_rgba(103,232,249,0.9)]"
-          )}
+      <div className="relative h-full w-full">
+        <Lanyard
+          frontImage={frontImage}
+          backImage={backImage}
+          imageFit="cover"
+          cardColor="#070c16"
+          orientation="portrait"
+          finish="glossy"
+          cornerRadius={0.28}
+          size={0.62}
+          anchor="center"
+          strapLength={0.34}
+          strapColor="#0e1628"
+          strapWidth={0.65}
+          metal="silver"
+          gravity={1}
+          damping={0.5}
+          elasticity={0.5}
+          breeze={0.45}
+          interactive
+          intro
         />
-      </motion.div>
+      </div>
 
-      {/* =====================================================
-          SECOND ORBIT
-          ===================================================== */}
-
-      <motion.div
-        aria-hidden="true"
-        animate={{
-          rotate: -360,
-        }}
-        transition={{
-          duration: 43,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className={cn(
-          "pointer-events-none",
-          "absolute",
-          "right-[5%]",
-          "top-1/2",
-          "aspect-square",
-          "w-[88%]",
-          "max-w-[525px]",
-          "-translate-y-1/2",
-          "rounded-full",
-          "border",
-          "border-violet-400/[0.08]"
-        )}
-      >
-        <span
-          className={cn(
-            "absolute",
-            "bottom-[13%]",
-            "left-[7%]",
-            "h-1.5 w-1.5",
-            "rounded-full",
-            "bg-violet-300",
-            "shadow-[0_0_14px_rgba(196,181,253,0.85)]"
-          )}
-        />
-      </motion.div>
-
-      {/* =====================================================
-          PROFILE
-          ===================================================== */}
-
-      <motion.div
-        whileHover={{
-          scale: 1.018,
-        }}
-        transition={{
-          duration: 0.45,
-        }}
-        className={cn(
-          "relative z-10",
-
-          /*
-           * Larger than previous version.
-           */
-
-          "aspect-[4/5]",
-          "w-[105%]",
-          "max-w-[510px]",
-
-          "sm:w-[100%]",
-          "md:w-[96%]",
-          "lg:w-[94%]",
-          "xl:max-w-[560px]"
-        )}
-      >
-        {/* IMAGE HALO */}
-
-        <motion.div
-          aria-hidden="true"
-          animate={{
-            opacity: [0.16, 0.3, 0.16],
-            scale: [0.96, 1.04, 0.96],
-          }}
-          transition={{
-            duration: 5,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className={cn(
-            "absolute",
-            "inset-[10%]",
-            "rounded-[45%]",
-            "bg-cyan-400/[0.14]",
-            "blur-[55px]"
-          )}
-        />
-
-        {/* IMAGE */}
-
-        <div
-          className={cn(
-            "relative",
-            "h-full w-full",
-            "overflow-hidden"
-          )}
-        >
-          <Image
-            src="/profile.png"
-            alt="Prasoon Pathak"
-            fill
-            priority
-            sizes="(max-width: 640px) 48vw, (max-width: 1024px) 48vw, 560px"
-            className={cn(
-              "object-contain",
-              "object-bottom",
-              "drop-shadow-[0_28px_50px_rgba(0,0,0,0.50)]"
-            )}
-          />
-
-          {/* LOWER FADE */}
-
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none",
-              "absolute",
-              "bottom-0 left-0 right-0",
-              "h-[18%]",
-              "bg-linear-to-t",
-              "from-background",
-              "via-background/25",
-              "to-transparent"
-            )}
-          />
-        </div>
-
-        {/* ===================================================
-            FLOATING PARTICLES
-            =================================================== */}
-
-        <motion.span
-          aria-hidden="true"
-          animate={{
-            y: [0, -12, 0],
-            x: [0, 4, 0],
-            opacity: [0.3, 0.85, 0.3],
-          }}
-          transition={{
-            duration: 4,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className={cn(
-            "absolute",
-            "right-[4%]",
-            "top-[22%]",
-            "h-1.5 w-1.5",
-            "rounded-full",
-            "bg-cyan-300",
-            "shadow-[0_0_16px_rgba(103,232,249,0.9)]"
-          )}
-        />
-
-        <motion.span
-          aria-hidden="true"
-          animate={{
-            y: [0, 10, 0],
-            x: [0, -5, 0],
-            opacity: [0.25, 0.7, 0.25],
-          }}
-          transition={{
-            duration: 5,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: 0.8,
-          }}
-          className={cn(
-            "absolute",
-            "left-[4%]",
-            "top-[42%]",
-            "h-1.5 w-1.5",
-            "rounded-full",
-            "bg-violet-300",
-            "shadow-[0_0_14px_rgba(196,181,253,0.9)]"
-          )}
-        />
-      </motion.div>
+      <p className="pointer-events-none -mt-3 text-center text-[10px] font-mono tracking-wider text-white/40 uppercase">
+        Drag to swing · Click card to flip for About Me
+      </p>
     </motion.div>
   )
 }
@@ -646,12 +423,13 @@ const HeroSection = React.forwardRef<
           className={cn(
             "grid",
             "w-full",
-            "grid-cols-[55%_45%]",
+            "grid-cols-1",
             "items-center",
-            "gap-0",
+            "gap-4",
 
-            "sm:grid-cols-[53%_47%]",
-            "md:grid-cols-[51%_49%]",
+            "sm:grid-cols-[50%_50%]",
+            "sm:gap-0",
+            "md:grid-cols-[50%_50%]",
 
             "lg:grid-cols-[48%_52%]",
             "lg:gap-4",
@@ -1479,32 +1257,19 @@ const HeroSection = React.forwardRef<
             </motion.div>
 
           {/* =================================================
-              RIGHT — ALWAYS RIGHT
+              RIGHT — 3D LANYARD (IMAGE + ABOUT ME)
               ================================================= */}
 
           <div
             className={cn(
               "relative",
-
-              /*
-               * Bigger portrait while preserving two-column
-               * layout even on small screens.
-               */
-
-              "h-[63svh]",
-              "min-h-[400px]",
-
-              "sm:h-[72svh]",
-              "sm:min-h-[500px]",
-
-              "md:h-[79svh]",
-              "md:min-h-[560px]",
-
-              "lg:h-[84svh]",
-              "lg:min-h-[630px]"
+              "h-[460px]",
+              "sm:h-[580px]",
+              "md:h-[620px]",
+              "lg:h-[680px]"
             )}
           >
-            <ProfileVisual />
+            <HeroLanyard />
           </div>
         </div>
       </Container>
