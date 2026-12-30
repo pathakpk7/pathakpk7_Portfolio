@@ -51,77 +51,6 @@ function drawCardBase(
   ctx.strokeRect(28, 28, CARD_W - 56, CARD_H - 56)
 }
 
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number
-): number {
-  const words = text.split(" ")
-  let line = ""
-  let cursorY = y
-
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i] ?? ""
-    const testLine = line ? `${line} ${word}` : word
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      ctx.fillText(line, x, cursorY)
-      line = word
-      cursorY += lineHeight
-    } else {
-      line = testLine
-    }
-  }
-  if (line) {
-    ctx.fillText(line, x, cursorY)
-    cursorY += lineHeight
-  }
-  return cursorY
-}
-
-function drawPillGroup(
-  ctx: CanvasRenderingContext2D,
-  items: string[],
-  startX: number,
-  startY: number,
-  maxWidth: number,
-  strokeColor: string,
-  fillColor: string,
-  textColor: string
-): number {
-  ctx.font = "600 24px Inter, system-ui, sans-serif"
-  let x = startX
-  let y = startY
-  const pillH = 44
-  const gapX = 14
-  const gapY = 14
-
-  for (const item of items) {
-    const textW = ctx.measureText(item).width
-    const pillW = textW + 32
-    if (x + pillW > startX + maxWidth && x > startX) {
-      x = startX
-      y += pillH + gapY
-    }
-
-    ctx.fillStyle = fillColor
-    ctx.strokeStyle = strokeColor
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.roundRect(x, y, pillW, pillH, 22)
-    ctx.fill()
-    ctx.stroke()
-
-    ctx.fillStyle = textColor
-    ctx.fillText(item, x + 16, y + 30)
-    x += pillW + gapX
-  }
-
-  return y + pillH
-}
-
 export async function generateLanyardFrontDataUrl(
   profileImageSrc: string,
   name: string,
@@ -223,82 +152,58 @@ export function generateLanyardBackDataUrl(about: AboutData): string {
     "rgba(34, 211, 238, 0.16)"
   )
 
-  const padX = 72
+  const padX = 78
   const maxW = CARD_W - padX * 2
 
   // Header
   ctx.fillStyle = "#22d3ee"
-  ctx.font = "700 24px 'JetBrains Mono', monospace"
-  ctx.fillText("ABOUT ME", padX, 165)
+  ctx.font = "700 26px 'JetBrains Mono', monospace"
+  ctx.fillText("ABOUT ME", padX, 215)
 
   ctx.fillStyle = "#ffffff"
-  ctx.font = "800 50px Inter, system-ui, sans-serif"
-  ctx.fillText(about.name, padX, 230)
-
-  ctx.fillStyle = "#94a3b8"
-  ctx.font = "500 26px Inter, system-ui, sans-serif"
-  ctx.fillText(about.role, padX, 276)
+  ctx.font = "800 62px Inter, system-ui, sans-serif"
+  ctx.fillText(about.name, padX, 295)
 
   // Accent divider
   const div = ctx.createLinearGradient(padX, 0, CARD_W - padX, 0)
-  div.addColorStop(0, "rgba(34, 211, 238, 0.65)")
-  div.addColorStop(1, "rgba(168, 85, 247, 0.2)")
+  div.addColorStop(0, "rgba(34, 211, 238, 0.7)")
+  div.addColorStop(1, "rgba(168, 85, 247, 0.25)")
   ctx.fillStyle = div
-  ctx.fillRect(padX, 310, maxW, 2)
+  ctx.fillRect(padX, 340, maxW, 3)
 
-  // Intro & background
-  ctx.fillStyle = "#e2e8f0"
-  ctx.font = "400 28px Inter, system-ui, sans-serif"
-  let y = wrapText(ctx, about.shortIntro, padX, 370, maxW, 40)
+  // Simple, clean core identity & role list
+  const highlights = [
+    { label: "Computer Science Grad", dot: "#22d3ee" },
+    { label: "Full Stack", dot: "#a855f7" },
+    { label: "AI / ML", dot: "#38bdf8" },
+    { label: "Cyber Security", dot: "#c084fc" },
+    { label: "Data Analyst", dot: "#67e8f9" },
+  ]
 
-  y += 18
-  ctx.fillStyle = "#94a3b8"
-  ctx.font = "400 26px Inter, system-ui, sans-serif"
-  y = wrapText(ctx, about.background, padX, y, maxW, 38)
+  let y = 460
+  for (const item of highlights) {
+    // Subtle dark row pill
+    ctx.fillStyle = "rgba(255, 255, 255, 0.045)"
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(padX, y, maxW, 118, 28)
+    ctx.fill()
+    ctx.stroke()
 
-  // Focus Areas
-  y += 32
-  ctx.fillStyle = "#c084fc"
-  ctx.font = "700 21px 'JetBrains Mono', monospace"
-  ctx.fillText("FOCUS AREAS", padX, y)
-  y = drawPillGroup(
-    ctx,
-    about.focusAreas,
-    padX,
-    y + 18,
-    maxW,
-    "rgba(168, 85, 247, 0.4)",
-    "rgba(168, 85, 247, 0.12)",
-    "#e9d5ff"
-  )
+    // Glowing accent dot
+    ctx.fillStyle = item.dot
+    ctx.beginPath()
+    ctx.arc(padX + 52, y + 59, 12, 0, Math.PI * 2)
+    ctx.fill()
 
-  // Currently Building
-  y += 42
-  ctx.fillStyle = "#67e8f9"
-  ctx.font = "700 21px 'JetBrains Mono', monospace"
-  ctx.fillText("CURRENTLY BUILDING", padX, y)
-  y = drawPillGroup(
-    ctx,
-    about.currentlyBuilding,
-    padX,
-    y + 18,
-    maxW,
-    "rgba(34, 211, 238, 0.35)",
-    "rgba(34, 211, 238, 0.1)",
-    "#cffafe"
-  )
+    // Label text
+    ctx.fillStyle = "#f8fafc"
+    ctx.font = "700 40px Inter, system-ui, sans-serif"
+    ctx.fillText(item.label, padX + 94, y + 73)
 
-  // Approach footer
-  ctx.fillStyle = "rgba(255,255,255,0.1)"
-  ctx.fillRect(padX, 1280, maxW, 2)
-
-  ctx.fillStyle = "#94a3b8"
-  ctx.font = "600 22px 'JetBrains Mono', monospace"
-  ctx.fillText("APPROACH", padX, 1338)
-
-  ctx.fillStyle = "#f8fafc"
-  ctx.font = "600 26px Inter, system-ui, sans-serif"
-  ctx.fillText(about.approach.join("  →  "), padX + 165, 1338)
+    y += 148
+  }
 
   return canvas.toDataURL("image/png")
 }
