@@ -1530,10 +1530,11 @@ const Folder = ({
 
     const onDown = (event: PointerEvent) => {
       if (event.button > 0) return
+      const rawTarget = event.target as HTMLElement | null
+      // Allow native links inside folder pages to be clicked without pointer capture hijacking
+      if (rawTarget?.closest?.("a")) return
       state.suppressClick = false
-      const target = (event.target as HTMLElement | null)?.closest?.(
-        "[data-folder-item]"
-      )
+      const target = rawTarget?.closest?.("[data-folder-item]")
       if (target && root.contains(target) && settingsRef.current.draggable) {
         const [x, y] = toDesk(event.clientX, event.clientY)
         state.deskX = x
@@ -1671,6 +1672,10 @@ const Folder = ({
     event: React.MouseEvent<HTMLDivElement>,
     index: number
   ) => {
+    if ((event.target as HTMLElement | null)?.closest?.("a")) {
+      event.stopPropagation()
+      return
+    }
     const engine = engineRef.current
     if (!engine) return
     if (engine.consumeClick()) {
