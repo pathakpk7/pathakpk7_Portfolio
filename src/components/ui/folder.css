@@ -154,6 +154,10 @@
 
 .folder-root[data-draggable] .folder-item {
   cursor: grab;
+  touch-action: pan-y;
+}
+
+.folder-root[data-draggable][data-open] .folder-item {
   touch-action: none;
 }
 

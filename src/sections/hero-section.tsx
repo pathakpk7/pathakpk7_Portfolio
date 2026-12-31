@@ -262,8 +262,8 @@ function HeroLanyard() {
         />
       </div>
 
-      <p className="pointer-events-none -mt-3 text-center text-[10px] font-mono tracking-wider text-white/40 uppercase">
-        Drag to swing · Click card to flip for About Me
+      <p className="pointer-events-none -mt-3 px-1 text-center text-[8px] font-mono leading-tight tracking-wider text-white/40 uppercase sm:text-[10px]">
+        Drag to swing · Tap to flip
       </p>
     </motion.div>
   )
@@ -423,9 +423,9 @@ const HeroSection = React.forwardRef<
           className={cn(
             "grid",
             "w-full",
-            "grid-cols-1",
+            "grid-cols-[46%_54%]",
             "items-center",
-            "gap-4",
+            "gap-1",
 
             "sm:grid-cols-[50%_50%]",
             "sm:gap-0",
@@ -565,10 +565,10 @@ const HeroSection = React.forwardRef<
                   "select-none",
                   "font-black",
                   "uppercase",
-                  "leading-[0.79]",
+                  "leading-[0.82]",
                   "tracking-[-0.06em]",
 
-                  "text-[clamp(2.45rem,10.5vw,4.3rem)]",
+                  "text-[clamp(1.95rem,8.4vw,3rem)]",
                   "sm:text-[clamp(3.6rem,9vw,5.8rem)]",
                   "md:text-[clamp(4.6rem,8vw,7.3rem)]",
                   "lg:text-[clamp(5.4rem,7.2vw,8.8rem)]"
@@ -696,11 +696,15 @@ const HeroSection = React.forwardRef<
             <motion.div
               variants={itemVariants}
               className={cn(
-                "mt-6",
+                "mt-5 sm:mt-6",
                 "flex",
-                "flex-wrap",
-                "items-center",
-                "gap-3"
+                "flex-col",
+                "items-start",
+                "gap-2.5",
+                "sm:flex-row",
+                "sm:flex-wrap",
+                "sm:items-center",
+                "sm:gap-3"
               )}
             >
               {/* RESUME */}
@@ -820,6 +824,8 @@ const HeroSection = React.forwardRef<
               <div
                 className={cn(
                   "flex",
+                  "w-fit",
+                  "flex-col",
                   "items-center",
                   "gap-1",
                   "rounded-[20px]",
@@ -828,7 +834,8 @@ const HeroSection = React.forwardRef<
                   "bg-white/[0.018]",
                   "p-1",
                   "shadow-[0_12px_35px_rgba(0,0,0,0.20)]",
-                  "backdrop-blur-2xl"
+                  "backdrop-blur-2xl",
+                  "sm:flex-row"
                 )}
               >
                 {socialLinks.map((social) => (
@@ -1263,7 +1270,9 @@ const HeroSection = React.forwardRef<
           <div
             className={cn(
               "relative",
-              "h-[460px]",
+              "h-[440px]",
+              "self-start",
+              "sm:self-auto",
               "sm:h-[580px]",
               "md:h-[620px]",
               "lg:h-[680px]"

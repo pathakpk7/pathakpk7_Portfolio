@@ -1399,7 +1399,7 @@ const Folder = ({
       if (!item) return
       const time = performance.now() / 1000
       const [vx, vy] = cancelled ? [0, 0] : velocityOf(drag.samples)
-      if (overFolder(state.deskX, state.deskY)) {
+      if (cancelled || overFolder(state.deskX, state.deskY)) {
         const entering = item.place === "out" || item.elevated
         item.place = "inside"
         if (entering && !reduce) {
@@ -1535,12 +1535,22 @@ const Folder = ({
       if (rawTarget?.closest?.("a")) return
       state.suppressClick = false
       const target = rawTarget?.closest?.("[data-folder-item]")
-      if (target && root.contains(target) && settingsRef.current.draggable) {
+      const itemIndex =
+        target && root.contains(target)
+          ? Number(target.getAttribute("data-folder-item"))
+          : -1
+      const canDragItem =
+        settingsRef.current.draggable &&
+        itemIndex >= 0 &&
+        (settingsRef.current.open ||
+          state.items[itemIndex]?.place === "out" ||
+          event.pointerType !== "touch")
+      if (target && root.contains(target) && canDragItem) {
         const [x, y] = toDesk(event.clientX, event.clientY)
         state.deskX = x
         state.deskY = y
         state.drag = {
-          index: Number(target.getAttribute("data-folder-item")),
+          index: itemIndex,
           id: event.pointerId,
           clientX: event.clientX,
           clientY: event.clientY,

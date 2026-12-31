@@ -138,6 +138,22 @@ function useIsClient(): boolean {
   )
 }
 
+function useIsMobile(): boolean {
+  return React.useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === "undefined") return () => {}
+      const mq = window.matchMedia("(max-width: 767px)")
+      mq.addEventListener("change", onStoreChange)
+      return () => mq.removeEventListener("change", onStoreChange)
+    },
+    () =>
+      typeof window !== "undefined"
+        ? window.matchMedia("(max-width: 767px)").matches
+        : false,
+    () => false
+  )
+}
+
 /* =========================================================
    FOLDER DOCUMENT PAGES FOR EACH EXPERIENCE
    ========================================================= */
@@ -450,6 +466,7 @@ const ExperienceSection = React.forwardRef<
   const [openId, setOpenId] = React.useState<number | null>(null)
   const [expandedExperience, setExpandedExperience] =
     React.useState<Experience | null>(null)
+  const isMobile = useIsMobile()
 
   return (
     <SectionWrapper
@@ -540,7 +557,7 @@ const ExperienceSection = React.forwardRef<
                     isOpen ? "z-30" : "z-10"
                   )}
                 >
-                  <div className="flex min-h-[290px] items-center justify-center">
+                  <div className="flex min-h-[225px] items-center justify-center sm:min-h-[290px]">
                     <Folder
                       label={experience.tabLabel}
                       items={buildExperiencePages(experience)}
@@ -550,7 +567,7 @@ const ExperienceSection = React.forwardRef<
                       color={experience.folderColor}
                       paperColor="#f8fafc"
                       theme="dark"
-                      size={1.32}
+                      size={isMobile ? 0.96 : 1.32}
                       openOn="click"
                       open={isOpen}
                       onOpenChange={(next) => {
@@ -562,9 +579,9 @@ const ExperienceSection = React.forwardRef<
                               : curr
                         )
                       }}
-                      draggable
+                      draggable={!isMobile}
                       zoomOnClick
-                      peek
+                      peek={!isMobile}
                       intro
                     />
                   </div>
