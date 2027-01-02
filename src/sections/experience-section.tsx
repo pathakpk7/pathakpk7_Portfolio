@@ -84,7 +84,7 @@ const experiences: Experience[] = [
       "Git",
       "GitHub",
     ],
-    linkedin: "",
+    linkedin: "https://lnkd.in/p/dePUrWS5",
     project: {
       name: "FinOpsFlow",
       github: "https://github.com/pathakpk7/FinOPsFlow_",
